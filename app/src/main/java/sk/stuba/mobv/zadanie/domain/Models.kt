@@ -35,3 +35,13 @@ data class Answer(
 ) {
     val isCorrect get() = selected == question.correctAnswer
 }
+
+/** Chyby siete preložené pre používateľa. */
+class DataError(message: String) : Exception(message) {
+    companion object {
+        val OFFLINE = DataError("Nie ste pripojený k internetu.")
+        val TIMEOUT = DataError("Server neodpovedal včas.")
+        val NOT_ENOUGH = DataError("Pre zvolené nastavenie nie je dostatok otázok.")
+        fun server(code: Int) = DataError("Chyba servera ($code).")
+    }
+}
