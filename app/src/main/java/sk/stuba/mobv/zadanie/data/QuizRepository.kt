@@ -1,5 +1,6 @@
 package sk.stuba.mobv.zadanie.data
 
+import androidx.core.text.HtmlCompat
 import sk.stuba.mobv.zadanie.data.remote.TriviaRemoteDataSource
 import sk.stuba.mobv.zadanie.domain.Category
 import sk.stuba.mobv.zadanie.domain.Question
@@ -14,11 +15,14 @@ class QuizRepository(private val remote: TriviaRemoteDataSource) {
             difficulty = config.difficulty.apiValue,
             type = config.type.apiValue
         ).map { dto ->
+            val correct = decode(dto.correctAnswer)
             Question(
-                text = dto.question,
-                correctAnswer = dto.correctAnswer,
-                options = (dto.incorrectAnswers + dto.correctAnswer).shuffled()
+                text = decode(dto.question),
+                correctAnswer = correct,
+                options = (dto.incorrectAnswers.map(::decode) + correct).shuffled()
             )
         }
     }
+
+    private fun decode(text: String) = HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
 }
