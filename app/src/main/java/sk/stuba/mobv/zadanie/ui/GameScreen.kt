@@ -20,9 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,7 +32,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import sk.stuba.mobv.zadanie.data.QuizRepository
+import sk.stuba.mobv.zadanie.domain.Category
+import sk.stuba.mobv.zadanie.domain.Difficulty
 import sk.stuba.mobv.zadanie.domain.Question
+import sk.stuba.mobv.zadanie.domain.QuestionType
 import sk.stuba.mobv.zadanie.domain.QuizConfig
 import sk.stuba.mobv.zadanie.domain.QuizSession
 
@@ -46,10 +51,12 @@ data class GameState(
     val finished: Boolean = false
 )
 
-class GameViewModel(private val repository: QuizRepository) : ViewModel() {
+class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: QuizRepository) : ViewModel() {
 
-    val config = QuizConfig()
-    private var session = QuizSession()
+    val config = savedStateHandle.toRoute<GameRoute>().let {
+        QuizConfig(Category(it.categoryId, it.categoryName), Difficulty.valueOf(it.difficulty), QuestionType.valueOf(it.type))
+    }
+    private val session = QuizSession()
     private var questionStartedAt = 0L
 
     private val _state = MutableStateFlow(GameState())
@@ -59,10 +66,9 @@ class GameViewModel(private val repository: QuizRepository) : ViewModel() {
         start()
     }
 
-    /** Stiahne 10 otázok z API a spustí novú hru. */
+    /** Stiahne 10 otázok z API a spustí hru. */
     fun start() {
-        session = QuizSession()
-        _state.value = GameState()
+        _state.update { it.copy(error = null) }
         viewModelScope.launch {
             repository.fetchQuestions(config, QuizSession.CLASSIC_COUNT)
                 .onSuccess { session.add(it); showNext() }
@@ -97,36 +103,38 @@ class GameViewModel(private val repository: QuizRepository) : ViewModel() {
 }
 
 @Composable
-fun GameScreen(modifier: Modifier = Modifier, viewModel: GameViewModel = koinViewModel()) {
+fun GameScreen(onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when {
         state.error != null -> Column(
-            modifier.fillMaxSize().padding(24.dp),
+            Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text(state.error!!, color = MaterialTheme.colorScheme.error)
             Button(onClick = viewModel::start) { Text("Skúsiť znova") }
+            OutlinedButton(onClick = onBack) { Text("Späť") }
         }
         state.finished -> Column(
-            modifier.fillMaxSize().padding(24.dp),
+            Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text("${state.correct} / ${QuizSession.CLASSIC_COUNT}", style = MaterialTheme.typography.displayMedium)
-            Button(onClick = viewModel::start) { Text("Hrať znova") }
+            Text("${viewModel.config.category.name} · ${viewModel.config.difficulty.label}")
+            Button(onClick = onBack) { Text("Späť do lobby") }
         }
-        state.loading || state.question == null -> Box(modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-        else -> QuestionContent(state, viewModel::answer, modifier)
+        state.loading || state.question == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+        else -> QuestionContent(state, viewModel::answer)
     }
 }
 
 @Composable
-private fun QuestionContent(state: GameState, onAnswer: (String) -> Unit, modifier: Modifier) {
+private fun QuestionContent(state: GameState, onAnswer: (String) -> Unit) {
     val question = state.question!!
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row {

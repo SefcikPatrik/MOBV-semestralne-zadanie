@@ -8,6 +8,10 @@ import sk.stuba.mobv.zadanie.domain.QuizConfig
 
 class QuizRepository(private val remote: TriviaRemoteDataSource) {
 
+    suspend fun categories(): Result<List<Category>> = runCatching {
+        remote.categories().map { Category(it.id, it.name) }.sortedBy { it.name }
+    }
+
     suspend fun fetchQuestions(config: QuizConfig, amount: Int): Result<List<Question>> = runCatching {
         remote.questions(
             amount = amount,

@@ -14,6 +14,7 @@ import sk.stuba.mobv.zadanie.data.QuizRepository
 import sk.stuba.mobv.zadanie.data.remote.TriviaApi
 import sk.stuba.mobv.zadanie.data.remote.TriviaRemoteDataSource
 import sk.stuba.mobv.zadanie.ui.GameViewModel
+import sk.stuba.mobv.zadanie.ui.LobbyViewModel
 import java.util.concurrent.TimeUnit
 
 /** Dependency Injection (Koin) – jedno miesto, kde sa skladajú všetky vrstvy. */
@@ -33,6 +34,7 @@ val appModule = module {
     single { TriviaRemoteDataSource(get()) }
     single { QuizRepository(get()) }
 
+    viewModelOf(::LobbyViewModel)
     viewModelOf(::GameViewModel)
 }
 

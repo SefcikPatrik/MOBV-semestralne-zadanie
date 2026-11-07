@@ -4,11 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import sk.stuba.mobv.zadanie.ui.GameRoute
 import sk.stuba.mobv.zadanie.ui.GameScreen
+import sk.stuba.mobv.zadanie.ui.LobbyRoute
+import sk.stuba.mobv.zadanie.ui.LobbyScreen
 import sk.stuba.mobv.zadanie.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
@@ -17,9 +23,25 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    GameScreen(Modifier.padding(innerPadding))
-                }
+                QuizApp()
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizApp() {
+    val navController = rememberNavController()
+
+    Scaffold { padding ->
+        NavHost(navController, LobbyRoute, Modifier.padding(padding)) {
+            composable<LobbyRoute> {
+                LobbyScreen(onStart = { c ->
+                    navController.navigate(GameRoute(c.category.id, c.category.name, c.difficulty.name, c.type.name))
+                })
+            }
+            composable<GameRoute> {
+                GameScreen(onBack = navController::popBackStack)
             }
         }
     }

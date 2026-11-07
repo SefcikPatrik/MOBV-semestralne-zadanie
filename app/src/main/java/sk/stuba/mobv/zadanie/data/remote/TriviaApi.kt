@@ -10,6 +10,12 @@ import java.io.IOException
 import java.io.InterruptedIOException
 
 @Serializable
+data class CategoriesDto(@SerialName("trivia_categories") val categories: List<CategoryDto>)
+
+@Serializable
+data class CategoryDto(val id: Int, val name: String)
+
+@Serializable
 data class QuestionsDto(@SerialName("response_code") val code: Int, val results: List<QuestionDto> = emptyList())
 
 @Serializable
@@ -20,6 +26,9 @@ data class QuestionDto(
 )
 
 interface TriviaApi {
+    @GET("api_category.php")
+    suspend fun categories(): CategoriesDto
+
     @GET("api.php")
     suspend fun questions(
         @Query("amount") amount: Int,
@@ -35,6 +44,8 @@ interface TriviaApi {
 
 /** Sieťový zdroj dát – preklad výnimiek na [DataError] a obsluha návratových kódov API. */
 class TriviaRemoteDataSource(private val api: TriviaApi) {
+
+    suspend fun categories(): List<CategoryDto> = safeCall { api.categories().categories }
 
     suspend fun questions(amount: Int, category: Int?, difficulty: String?, type: String): List<QuestionDto> {
         val response = safeCall { api.questions(amount, category, difficulty, type) }
