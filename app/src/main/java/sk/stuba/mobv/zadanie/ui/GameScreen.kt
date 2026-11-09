@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +40,7 @@ import sk.stuba.mobv.zadanie.domain.Question
 import sk.stuba.mobv.zadanie.domain.QuestionType
 import sk.stuba.mobv.zadanie.domain.QuizConfig
 import sk.stuba.mobv.zadanie.domain.QuizSession
+import sk.stuba.mobv.zadanie.domain.formatDuration
 
 data class GameState(
     val loading: Boolean = true,
@@ -45,7 +48,9 @@ data class GameState(
     val question: Question? = null,
     val number: Int = 0,
     val correct: Int = 0,
-    /** Po odpovedi sa zobrazí vyhodnotenie. */
+    val remainingMillis: Long = QuizSession.TIME_LIMIT_MILLIS,
+    val elapsedMillis: Long = 0,
+    /** Po odpovedi sa zobrazí vyhodnotenie (null v selected = vypršal čas). */
     val answered: Boolean = false,
     val selected: String? = null,
     val finished: Boolean = false
@@ -57,7 +62,9 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
         QuizConfig(Category(it.categoryId, it.categoryName), Difficulty.valueOf(it.difficulty), QuestionType.valueOf(it.type))
     }
     private val session = QuizSession()
+    private val startedAt = System.currentTimeMillis()
     private var questionStartedAt = 0L
+    private var timerJob: Job? = null
 
     private val _state = MutableStateFlow(GameState())
     val state = _state.asStateFlow()
@@ -82,11 +89,24 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
         _state.update {
             it.copy(loading = false, question = question, number = session.answers.size + 1, answered = false, selected = null)
         }
+        startTimer()
     }
 
-    fun answer(option: String) {
+    private fun startTimer() {
+        timerJob = viewModelScope.launch {
+            while (true) {
+                val remaining = QuizSession.TIME_LIMIT_MILLIS - (System.currentTimeMillis() - questionStartedAt)
+                _state.update { it.copy(remainingMillis = remaining.coerceAtLeast(0), elapsedMillis = System.currentTimeMillis() - startedAt) }
+                if (remaining <= 0) return@launch answer(null) // vypršaný čas = nesprávna odpoveď
+                delay(100)
+            }
+        }
+    }
+
+    fun answer(option: String?) {
         if (_state.value.answered) return
-        session.answer(option, System.currentTimeMillis() - questionStartedAt)
+        timerJob?.cancel()
+        session.answer(option, (System.currentTimeMillis() - questionStartedAt).coerceAtMost(QuizSession.TIME_LIMIT_MILLIS))
         _state.update { it.copy(answered = true, selected = option, correct = session.correctCount) }
 
         viewModelScope.launch {
@@ -98,7 +118,7 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
 
     private fun finish() {
         session.finish()
-        _state.update { it.copy(finished = true) }
+        _state.update { it.copy(finished = true, elapsedMillis = System.currentTimeMillis() - startedAt) }
     }
 }
 
@@ -123,6 +143,7 @@ fun GameScreen(onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
         ) {
             Text("${state.correct} / ${QuizSession.CLASSIC_COUNT}", style = MaterialTheme.typography.displayMedium)
             Text("${viewModel.config.category.name} · ${viewModel.config.difficulty.label}")
+            Text("Celkový čas: ${formatDuration(state.elapsedMillis)}")
             Button(onClick = onBack) { Text("Späť do lobby") }
         }
         state.loading || state.question == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -139,8 +160,13 @@ private fun QuestionContent(state: GameState, onAnswer: (String) -> Unit) {
     ) {
         Row {
             Text("Otázka ${state.number} / ${QuizSession.CLASSIC_COUNT}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text("✔ ${state.correct}")
+            Text("✔ ${state.correct}   ⏱ ${formatDuration(state.elapsedMillis)}")
         }
+        LinearProgressIndicator(
+            progress = { state.remainingMillis.toFloat() / QuizSession.TIME_LIMIT_MILLIS },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("${(state.remainingMillis + 999) / 1000} s", style = MaterialTheme.typography.bodySmall)
         Text(question.text, style = MaterialTheme.typography.titleLarge)
 
         question.options.forEach { option ->
@@ -158,5 +184,6 @@ private fun QuestionContent(state: GameState, onAnswer: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text(option, color = MaterialTheme.colorScheme.onSurface) }
         }
+        if (state.answered && state.selected == null) Text("Čas vypršal!", color = WrongColor)
     }
 }

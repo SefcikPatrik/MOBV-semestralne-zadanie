@@ -27,7 +27,7 @@ data class Question(
     val options: List<String>
 )
 
-/** Odpoveď na otázku. */
+/** Odpoveď na otázku; [selected] = null znamená vypršaný čas. */
 data class Answer(
     val question: Question,
     val selected: String?,
@@ -45,3 +45,5 @@ class DataError(message: String) : Exception(message) {
         fun server(code: Int) = DataError("Chyba servera ($code).")
     }
 }
+
+fun formatDuration(millis: Long): String = "%d:%02d".format(millis / 60_000, millis / 1000 % 60)

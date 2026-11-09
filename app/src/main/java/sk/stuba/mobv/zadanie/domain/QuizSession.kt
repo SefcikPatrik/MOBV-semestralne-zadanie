@@ -40,5 +40,6 @@ class QuizSession {
 
     companion object {
         const val CLASSIC_COUNT = 10
+        const val TIME_LIMIT_MILLIS = 15_000L
     }
 }

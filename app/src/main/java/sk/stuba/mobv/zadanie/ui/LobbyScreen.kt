@@ -108,6 +108,7 @@ fun LobbyScreen(onStart: (QuizConfig) -> Unit, viewModel: LobbyViewModel = koinV
         ChipRow(QuestionType.entries, config.type, { it.label }) { t -> viewModel.update { it.copy(type = t) } }
 
         Text("10 otázok, na konci štatistika.", style = MaterialTheme.typography.bodySmall)
+        Text("Na každú otázku máš 15 sekúnd.", style = MaterialTheme.typography.bodySmall)
 
         Button(onClick = { onStart(config) }, modifier = Modifier.fillMaxWidth()) { Text("Spustiť kvíz") }
     }
