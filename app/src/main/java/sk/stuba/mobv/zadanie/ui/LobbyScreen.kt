@@ -38,6 +38,7 @@ import org.koin.androidx.compose.koinViewModel
 import sk.stuba.mobv.zadanie.data.QuizRepository
 import sk.stuba.mobv.zadanie.domain.Category
 import sk.stuba.mobv.zadanie.domain.Difficulty
+import sk.stuba.mobv.zadanie.domain.GameMode
 import sk.stuba.mobv.zadanie.domain.QuestionType
 import sk.stuba.mobv.zadanie.domain.QuizConfig
 
@@ -107,7 +108,12 @@ fun LobbyScreen(onStart: (QuizConfig) -> Unit, viewModel: LobbyViewModel = koinV
         Text("Typ otázok", style = MaterialTheme.typography.titleMedium)
         ChipRow(QuestionType.entries, config.type, { it.label }) { t -> viewModel.update { it.copy(type = t) } }
 
-        Text("10 otázok, na konci štatistika.", style = MaterialTheme.typography.bodySmall)
+        Text("Herný mód", style = MaterialTheme.typography.titleMedium)
+        ChipRow(GameMode.entries, config.mode, { it.label }) { m -> viewModel.update { it.copy(mode = m) } }
+        Text(
+            if (config.mode == GameMode.CLASSIC) "10 otázok, na konci štatistika." else "Hráš, kým neodpovieš nesprávne.",
+            style = MaterialTheme.typography.bodySmall
+        )
         Text("Na každú otázku máš 15 sekúnd.", style = MaterialTheme.typography.bodySmall)
 
         Button(onClick = { onStart(config) }, modifier = Modifier.fillMaxWidth()) { Text("Spustiť kvíz") }

@@ -36,6 +36,7 @@ import org.koin.androidx.compose.koinViewModel
 import sk.stuba.mobv.zadanie.data.QuizRepository
 import sk.stuba.mobv.zadanie.domain.Category
 import sk.stuba.mobv.zadanie.domain.Difficulty
+import sk.stuba.mobv.zadanie.domain.GameMode
 import sk.stuba.mobv.zadanie.domain.Question
 import sk.stuba.mobv.zadanie.domain.QuestionType
 import sk.stuba.mobv.zadanie.domain.QuizConfig
@@ -59,37 +60,55 @@ data class GameState(
 class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: QuizRepository) : ViewModel() {
 
     val config = savedStateHandle.toRoute<GameRoute>().let {
-        QuizConfig(Category(it.categoryId, it.categoryName), Difficulty.valueOf(it.difficulty), QuestionType.valueOf(it.type))
+        QuizConfig(
+            Category(it.categoryId, it.categoryName),
+            Difficulty.valueOf(it.difficulty),
+            QuestionType.valueOf(it.type),
+            GameMode.valueOf(it.mode)
+        )
     }
-    private val session = QuizSession()
+    private val marathon = config.mode == GameMode.MARATHON
+    private val session = QuizSession(config.mode)
     private val startedAt = System.currentTimeMillis()
     private var questionStartedAt = 0L
     private var timerJob: Job? = null
+    private var prefetchJob: Job? = null
 
     private val _state = MutableStateFlow(GameState())
     val state = _state.asStateFlow()
 
     init {
-        start()
+        loadNext()
     }
 
-    /** Stiahne 10 otázok z API a spustí hru. */
-    fun start() {
-        _state.update { it.copy(error = null) }
+    /** Načíta ďalšiu dávku (prvú pri štarte, v maratóne aj počas hry na pozadí). */
+    private fun fetchBatch(): Job = viewModelScope.launch {
+        val amount = if (marathon) QuizSession.BATCH_SIZE else QuizSession.CLASSIC_COUNT
+        repository.fetchQuestions(config, amount, useToken = marathon)
+            .onSuccess { session.add(it) }
+            .onFailure { e -> if (_state.value.loading) _state.update { it.copy(error = e.message) } }
+    }
+
+    /** Zobrazí ďalšiu otázku; ak zásobník došiel, počká na dávku z API. */
+    fun loadNext() {
         viewModelScope.launch {
-            repository.fetchQuestions(config, QuizSession.CLASSIC_COUNT)
-                .onSuccess { session.add(it); showNext() }
-                .onFailure { e -> _state.update { it.copy(error = e.message) } }
-        }
-    }
+            _state.update { it.copy(error = null) }
+            var question = session.next()
+            if (question == null && (session.answers.isEmpty() || marathon)) {
+                _state.update { it.copy(loading = true) }
+                (prefetchJob?.takeIf { it.isActive } ?: fetchBatch()).join()
+                if (_state.value.error != null) return@launch
+                question = session.next()
+            }
+            if (question == null) return@launch finish()
 
-    private fun showNext() {
-        val question = session.next() ?: return finish()
-        questionStartedAt = System.currentTimeMillis()
-        _state.update {
-            it.copy(loading = false, question = question, number = session.answers.size + 1, answered = false, selected = null)
+            questionStartedAt = System.currentTimeMillis()
+            _state.update {
+                it.copy(loading = false, question = question, number = session.answers.size + 1, answered = false, selected = null)
+            }
+            if (session.needsMore() && prefetchJob?.isActive != true) prefetchJob = fetchBatch()
+            startTimer()
         }
-        startTimer()
     }
 
     private fun startTimer() {
@@ -110,9 +129,10 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
         _state.update { it.copy(answered = true, selected = option, correct = session.correctCount) }
 
         viewModelScope.launch {
-            // Krátko ukážeme správnu odpoveď
+            // Maratón po chybe končí okamžite, inak krátko ukážeme správnu odpoveď
+            if (session.isFinished && marathon) return@launch finish()
             delay(1_000)
-            if (session.isFinished) finish() else showNext()
+            if (session.isFinished) finish() else loadNext()
         }
     }
 
@@ -133,7 +153,7 @@ fun GameScreen(onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text(state.error!!, color = MaterialTheme.colorScheme.error)
-            Button(onClick = viewModel::start) { Text("Skúsiť znova") }
+            Button(onClick = viewModel::loadNext) { Text("Skúsiť znova") }
             OutlinedButton(onClick = onBack) { Text("Späť") }
         }
         state.finished -> Column(
@@ -141,25 +161,27 @@ fun GameScreen(onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
-            Text("${state.correct} / ${QuizSession.CLASSIC_COUNT}", style = MaterialTheme.typography.displayMedium)
-            Text("${viewModel.config.category.name} · ${viewModel.config.difficulty.label}")
+            val total = if (viewModel.config.mode == GameMode.CLASSIC) " / ${QuizSession.CLASSIC_COUNT}" else ""
+            Text("${state.correct}$total", style = MaterialTheme.typography.displayMedium)
+            Text("${viewModel.config.mode.label} · ${viewModel.config.category.name} · ${viewModel.config.difficulty.label}")
             Text("Celkový čas: ${formatDuration(state.elapsedMillis)}")
             Button(onClick = onBack) { Text("Späť do lobby") }
         }
         state.loading || state.question == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-        else -> QuestionContent(state, viewModel::answer)
+        else -> QuestionContent(state, viewModel.config.mode, viewModel::answer)
     }
 }
 
 @Composable
-private fun QuestionContent(state: GameState, onAnswer: (String) -> Unit) {
+private fun QuestionContent(state: GameState, mode: GameMode, onAnswer: (String) -> Unit) {
     val question = state.question!!
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row {
-            Text("Otázka ${state.number} / ${QuizSession.CLASSIC_COUNT}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            val total = if (mode == GameMode.CLASSIC) " / ${QuizSession.CLASSIC_COUNT}" else ""
+            Text("Otázka ${state.number}$total", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Text("✔ ${state.correct}   ⏱ ${formatDuration(state.elapsedMillis)}")
         }
         LinearProgressIndicator(

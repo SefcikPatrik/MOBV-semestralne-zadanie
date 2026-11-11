@@ -14,10 +14,15 @@ enum class QuestionType(val apiValue: String, val label: String) {
     MULTIPLE("multiple", "4 možnosti"), BOOLEAN("boolean", "Pravda / Nepravda")
 }
 
+enum class GameMode(val label: String) {
+    CLASSIC("Klasický kvíz"), MARATHON("Maratón")
+}
+
 data class QuizConfig(
     val category: Category = Category.ANY,
     val difficulty: Difficulty = Difficulty.ANY,
-    val type: QuestionType = QuestionType.MULTIPLE
+    val type: QuestionType = QuestionType.MULTIPLE,
+    val mode: GameMode = GameMode.CLASSIC
 )
 
 /** Otázka s dekódovaným textom a zamiešanými možnosťami. */

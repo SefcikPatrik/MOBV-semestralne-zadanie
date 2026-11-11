@@ -12,12 +12,14 @@ class QuizRepository(private val remote: TriviaRemoteDataSource) {
         remote.categories().map { Category(it.id, it.name) }.sortedBy { it.name }
     }
 
-    suspend fun fetchQuestions(config: QuizConfig, amount: Int): Result<List<Question>> = runCatching {
+    /** @param useToken maratón – každá ďalšia dávka obsahuje nové otázky */
+    suspend fun fetchQuestions(config: QuizConfig, amount: Int, useToken: Boolean): Result<List<Question>> = runCatching {
         remote.questions(
             amount = amount,
             category = config.category.id.takeIf { it != Category.ANY.id },
             difficulty = config.difficulty.apiValue,
-            type = config.type.apiValue
+            type = config.type.apiValue,
+            useToken = useToken
         ).map { dto ->
             val correct = decode(dto.correctAnswer)
             Question(

@@ -1,5 +1,6 @@
 package sk.stuba.mobv.zadanie.data.remote
 
+import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.HttpException
@@ -25,6 +26,9 @@ data class QuestionDto(
     @SerialName("incorrect_answers") val incorrectAnswers: List<String>
 )
 
+@Serializable
+data class TokenDto(val token: String? = null)
+
 interface TriviaApi {
     @GET("api_category.php")
     suspend fun categories(): CategoriesDto
@@ -34,26 +38,42 @@ interface TriviaApi {
         @Query("amount") amount: Int,
         @Query("category") category: Int?,
         @Query("difficulty") difficulty: String?,
-        @Query("type") type: String?
+        @Query("type") type: String?,
+        @Query("token") token: String?
     ): QuestionsDto
+
+    @GET("api_token.php?command=request")
+    suspend fun newToken(): TokenDto
 
     companion object {
         const val BASE_URL = "https://opentdb.com/"
     }
 }
 
-/** Sieťový zdroj dát – preklad výnimiek na [DataError] a obsluha návratových kódov API. */
+/**
+ * Sieťový zdroj dát – preklad výnimiek na [DataError] a obsluha návratových kódov API:
+ * 1 = málo otázok, 3/4 = neplatný/vyčerpaný token, 5 = limit 1 požiadavka za 5 s.
+ */
 class TriviaRemoteDataSource(private val api: TriviaApi) {
+
+    // Session token zabezpečí, že sa v maratóne otázky neopakujú
+    private var token: String? = null
 
     suspend fun categories(): List<CategoryDto> = safeCall { api.categories().categories }
 
-    suspend fun questions(amount: Int, category: Int?, difficulty: String?, type: String): List<QuestionDto> {
-        val response = safeCall { api.questions(amount, category, difficulty, type) }
-        return when (response.code) {
-            0 -> response.results
-            1 -> throw DataError.NOT_ENOUGH
-            else -> throw DataError.server(response.code)
+    suspend fun questions(amount: Int, category: Int?, difficulty: String?, type: String, useToken: Boolean): List<QuestionDto> {
+        repeat(MAX_ATTEMPTS) {
+            val currentToken = if (useToken) token ?: safeCall { api.newToken().token }.also { token = it } else null
+            val response = safeCall { api.questions(amount, category, difficulty, type, currentToken) }
+            when (response.code) {
+                0 -> return response.results
+                1 -> throw DataError.NOT_ENOUGH
+                3, 4 -> token = null
+                5 -> delay(5_000)
+                else -> throw DataError.server(response.code)
+            }
         }
+        throw DataError.server(5)
     }
 
     private suspend fun <T> safeCall(block: suspend () -> T): T = try {
@@ -64,5 +84,9 @@ class TriviaRemoteDataSource(private val api: TriviaApi) {
         throw DataError.OFFLINE
     } catch (e: HttpException) {
         throw DataError.server(e.code())
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 4
     }
 }

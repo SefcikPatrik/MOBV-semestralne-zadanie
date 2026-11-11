@@ -37,7 +37,7 @@ private fun QuizApp() {
         NavHost(navController, LobbyRoute, Modifier.padding(padding)) {
             composable<LobbyRoute> {
                 LobbyScreen(onStart = { c ->
-                    navController.navigate(GameRoute(c.category.id, c.category.name, c.difficulty.name, c.type.name))
+                    navController.navigate(GameRoute(c.category.id, c.category.name, c.difficulty.name, c.type.name, c.mode.name))
                 })
             }
             composable<GameRoute> {
