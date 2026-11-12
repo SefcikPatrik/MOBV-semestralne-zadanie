@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import sk.stuba.mobv.zadanie.data.QuizRepository
 import sk.stuba.mobv.zadanie.domain.Category
+import sk.stuba.mobv.zadanie.domain.DataError
 import sk.stuba.mobv.zadanie.domain.Difficulty
 import sk.stuba.mobv.zadanie.domain.GameMode
 import sk.stuba.mobv.zadanie.domain.Question
@@ -73,6 +74,7 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
     private var questionStartedAt = 0L
     private var timerJob: Job? = null
     private var prefetchJob: Job? = null
+    private var noMoreQuestions = false
 
     private val _state = MutableStateFlow(GameState())
     val state = _state.asStateFlow()
@@ -84,9 +86,20 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
     /** Načíta ďalšiu dávku (prvú pri štarte, v maratóne aj počas hry na pozadí). */
     private fun fetchBatch(): Job = viewModelScope.launch {
         val amount = if (marathon) QuizSession.BATCH_SIZE else QuizSession.CLASSIC_COUNT
-        repository.fetchQuestions(config, amount, useToken = marathon)
-            .onSuccess { session.add(it) }
-            .onFailure { e -> if (_state.value.loading) _state.update { it.copy(error = e.message) } }
+        var result = repository.fetchQuestions(config, amount, useToken = marathon)
+        // Malá kategória nemusí mať 50 otázok (API vráti kód 1) – maratón skúsi menšiu dávku
+        if (marathon && result.exceptionOrNull() === DataError.NOT_ENOUGH) {
+            result = repository.fetchQuestions(config, QuizSession.CLASSIC_COUNT, useToken = true)
+        }
+        result
+            .onSuccess { if (it.isEmpty()) noMoreQuestions = true else session.add(it) }
+            .onFailure { e ->
+                when {
+                    // maratón vyčerpal všetky otázky danej kategórie – hra normálne skončí
+                    e === DataError.NOT_ENOUGH && session.answers.isNotEmpty() -> noMoreQuestions = true
+                    _state.value.loading -> _state.update { it.copy(error = e.message) }
+                }
+            }
     }
 
     /** Zobrazí ďalšiu otázku; ak zásobník došiel, počká na dávku z API. */
@@ -94,7 +107,7 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
             var question = session.next()
-            if (question == null && (session.answers.isEmpty() || marathon)) {
+            if (question == null && !noMoreQuestions && (session.answers.isEmpty() || marathon)) {
                 _state.update { it.copy(loading = true) }
                 (prefetchJob?.takeIf { it.isActive } ?: fetchBatch()).join()
                 if (_state.value.error != null) return@launch
