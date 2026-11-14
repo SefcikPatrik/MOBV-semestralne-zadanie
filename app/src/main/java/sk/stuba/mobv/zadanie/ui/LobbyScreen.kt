@@ -32,6 +32,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -46,7 +49,9 @@ class LobbyViewModel(private val repository: QuizRepository) : ViewModel() {
 
     val config = MutableStateFlow(QuizConfig())
     val error = MutableStateFlow<String?>(null)
-    val categories = MutableStateFlow(listOf(Category.ANY))
+
+    val categories = repository.categories.map { listOf(Category.ANY) + it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), listOf(Category.ANY))
 
     init {
         refresh()
@@ -54,9 +59,7 @@ class LobbyViewModel(private val repository: QuizRepository) : ViewModel() {
 
     fun refresh() {
         viewModelScope.launch {
-            repository.categories()
-                .onSuccess { categories.value = listOf(Category.ANY) + it; error.value = null }
-                .onFailure { error.value = it.message }
+            error.value = repository.refreshCategories().exceptionOrNull()?.message
         }
     }
 

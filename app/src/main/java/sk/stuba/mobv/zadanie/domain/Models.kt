@@ -41,6 +41,21 @@ data class Answer(
     val isCorrect get() = selected == question.correctAnswer
 }
 
+/** Uložená hra (súhrn pre históriu a výsledky). */
+data class QuizResult(
+    val id: Long,
+    val playedAt: Long,
+    val categoryName: String,
+    val difficulty: Difficulty,
+    val mode: GameMode,
+    val durationMillis: Long,
+    val total: Int,
+    val correct: Int
+) {
+    val wrong get() = total - correct
+    val percent get() = if (total == 0) 0 else correct * 100 / total
+}
+
 /** Chyby siete preložené pre používateľa. */
 class DataError(message: String) : Exception(message) {
     companion object {

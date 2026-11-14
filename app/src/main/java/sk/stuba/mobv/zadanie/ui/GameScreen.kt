@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +56,8 @@ data class GameState(
     /** Po odpovedi sa zobrazí vyhodnotenie (null v selected = vypršal čas). */
     val answered: Boolean = false,
     val selected: String? = null,
-    val finished: Boolean = false
+    /** Po uložení hry – obrazovka naviguje na výsledok. */
+    val resultId: Long? = null
 )
 
 class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: QuizRepository) : ViewModel() {
@@ -149,15 +151,20 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
         }
     }
 
-    private fun finish() {
+    private suspend fun finish() {
         session.finish()
-        _state.update { it.copy(finished = true, elapsedMillis = System.currentTimeMillis() - startedAt) }
+        val id = repository.saveGame(config, session.answers, System.currentTimeMillis() - startedAt)
+        _state.update { it.copy(resultId = id) }
     }
 }
 
 @Composable
-fun GameScreen(onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
+fun GameScreen(onFinished: (Long) -> Unit, onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.resultId) {
+        state.resultId?.let(onFinished)
+    }
 
     when {
         state.error != null -> Column(
@@ -168,17 +175,6 @@ fun GameScreen(onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
             Text(state.error!!, color = MaterialTheme.colorScheme.error)
             Button(onClick = viewModel::loadNext) { Text("Skúsiť znova") }
             OutlinedButton(onClick = onBack) { Text("Späť") }
-        }
-        state.finished -> Column(
-            Modifier.fillMaxSize().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-        ) {
-            val total = if (viewModel.config.mode == GameMode.CLASSIC) " / ${QuizSession.CLASSIC_COUNT}" else ""
-            Text("${state.correct}$total", style = MaterialTheme.typography.displayMedium)
-            Text("${viewModel.config.mode.label} · ${viewModel.config.category.name} · ${viewModel.config.difficulty.label}")
-            Text("Celkový čas: ${formatDuration(state.elapsedMillis)}")
-            Button(onClick = onBack) { Text("Späť do lobby") }
         }
         state.loading || state.question == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
         else -> QuestionContent(state, viewModel.config.mode, viewModel::answer)

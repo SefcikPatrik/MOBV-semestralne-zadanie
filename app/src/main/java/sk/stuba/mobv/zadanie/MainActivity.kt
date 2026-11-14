@@ -15,6 +15,8 @@ import sk.stuba.mobv.zadanie.ui.GameRoute
 import sk.stuba.mobv.zadanie.ui.GameScreen
 import sk.stuba.mobv.zadanie.ui.LobbyRoute
 import sk.stuba.mobv.zadanie.ui.LobbyScreen
+import sk.stuba.mobv.zadanie.ui.ResultRoute
+import sk.stuba.mobv.zadanie.ui.ResultScreen
 import sk.stuba.mobv.zadanie.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
@@ -41,8 +43,14 @@ private fun QuizApp() {
                 })
             }
             composable<GameRoute> {
-                GameScreen(onBack = navController::popBackStack)
+                GameScreen(
+                    onFinished = { id ->
+                        navController.navigate(ResultRoute(id)) { popUpTo<GameRoute> { inclusive = true } }
+                    },
+                    onBack = navController::popBackStack
+                )
             }
+            composable<ResultRoute> { ResultScreen() }
         }
     }
 }

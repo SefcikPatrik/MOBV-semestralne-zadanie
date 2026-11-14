@@ -1,0 +1,12 @@
+package sk.stuba.mobv.zadanie.data.local
+
+/** Lokálny zdroj dát – izoluje Room DAO od repozitára. */
+class QuizLocalDataSource(private val dao: QuizDao) {
+    fun categories() = dao.categories()
+
+    suspend fun saveCategories(categories: List<CategoryEntity>) = dao.insertCategories(categories)
+
+    suspend fun saveGame(result: QuizResultEntity, answers: List<AnswerEntity>) = dao.insertGame(result, answers)
+
+    fun resultWithAnswers(id: Long) = dao.resultWithAnswers(id)
+}

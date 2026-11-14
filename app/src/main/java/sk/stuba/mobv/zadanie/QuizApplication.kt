@@ -1,6 +1,7 @@
 package sk.stuba.mobv.zadanie
 
 import android.app.Application
+import androidx.room.Room
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -11,10 +12,13 @@ import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import sk.stuba.mobv.zadanie.data.QuizRepository
+import sk.stuba.mobv.zadanie.data.local.QuizDatabase
+import sk.stuba.mobv.zadanie.data.local.QuizLocalDataSource
 import sk.stuba.mobv.zadanie.data.remote.TriviaApi
 import sk.stuba.mobv.zadanie.data.remote.TriviaRemoteDataSource
 import sk.stuba.mobv.zadanie.ui.GameViewModel
 import sk.stuba.mobv.zadanie.ui.LobbyViewModel
+import sk.stuba.mobv.zadanie.ui.ResultViewModel
 import java.util.concurrent.TimeUnit
 
 /** Dependency Injection (Koin) – jedno miesto, kde sa skladajú všetky vrstvy. */
@@ -31,11 +35,14 @@ val appModule = module {
             .build()
             .create(TriviaApi::class.java)
     }
+    single { Room.databaseBuilder(androidContext(), QuizDatabase::class.java, "quiz.db").build().quizDao() }
+    single { QuizLocalDataSource(get()) }
     single { TriviaRemoteDataSource(get()) }
-    single { QuizRepository(get()) }
+    single { QuizRepository(get(), get()) }
 
     viewModelOf(::LobbyViewModel)
     viewModelOf(::GameViewModel)
+    viewModelOf(::ResultViewModel)
 }
 
 class QuizApplication : Application() {
