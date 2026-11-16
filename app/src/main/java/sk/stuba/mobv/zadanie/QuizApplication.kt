@@ -17,6 +17,7 @@ import sk.stuba.mobv.zadanie.data.local.QuizLocalDataSource
 import sk.stuba.mobv.zadanie.data.remote.TriviaApi
 import sk.stuba.mobv.zadanie.data.remote.TriviaRemoteDataSource
 import sk.stuba.mobv.zadanie.ui.GameViewModel
+import sk.stuba.mobv.zadanie.ui.HistoryViewModel
 import sk.stuba.mobv.zadanie.ui.LobbyViewModel
 import sk.stuba.mobv.zadanie.ui.ResultViewModel
 import java.util.concurrent.TimeUnit
@@ -43,6 +44,7 @@ val appModule = module {
     viewModelOf(::LobbyViewModel)
     viewModelOf(::GameViewModel)
     viewModelOf(::ResultViewModel)
+    viewModelOf(::HistoryViewModel)
 }
 
 class QuizApplication : Application() {

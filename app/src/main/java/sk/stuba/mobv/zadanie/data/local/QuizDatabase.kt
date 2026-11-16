@@ -108,9 +108,25 @@ abstract class QuizDao {
         return id
     }
 
+    /** História s filtrom kategórie a radením priamo v SQL. */
+    @Query(
+        """
+        SELECT * FROM quiz_results
+        WHERE :categoryId IS NULL OR category_id = :categoryId
+        ORDER BY
+          CASE WHEN :sort = 'BEST' THEN correct END DESC,
+          CASE WHEN :sort = 'FASTEST' THEN duration_millis END ASC,
+          played_at DESC
+        """
+    )
+    abstract fun results(categoryId: Int?, sort: String): Flow<List<QuizResultEntity>>
+
     @Transaction
     @Query("SELECT * FROM quiz_results WHERE id = :id")
     abstract fun resultWithAnswers(id: Long): Flow<QuizWithAnswers?>
+
+    @Query("SELECT DISTINCT category_id AS id, category_name AS name FROM quiz_results ORDER BY name")
+    abstract fun playedCategories(): Flow<List<CategoryEntity>>
 }
 
 @Database(entities = [CategoryEntity::class, QuizResultEntity::class, AnswerEntity::class], version = 1)

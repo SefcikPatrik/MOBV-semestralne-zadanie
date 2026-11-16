@@ -56,6 +56,10 @@ data class QuizResult(
     val percent get() = if (total == 0) 0 else correct * 100 / total
 }
 
+enum class HistorySort(val label: String) {
+    NEWEST("Najnovšie"), BEST("Najlepšie skóre"), FASTEST("Najrýchlejšie")
+}
+
 /** Chyby siete preložené pre používateľa. */
 class DataError(message: String) : Exception(message) {
     companion object {

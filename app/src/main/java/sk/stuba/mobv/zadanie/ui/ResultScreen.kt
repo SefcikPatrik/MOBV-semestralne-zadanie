@@ -32,7 +32,7 @@ class ResultViewModel(savedStateHandle: SavedStateHandle, repository: QuizReposi
     val detail = repository.detail(route.id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-/** Vyhodnotenie hry – súhrn a rozbor všetkých odpovedí. */
+/** Vyhodnotenie hry aj detail z histórie – súhrn a rozbor všetkých odpovedí. */
 @Composable
 fun ResultScreen(viewModel: ResultViewModel = koinViewModel()) {
     val detail by viewModel.detail.collectAsStateWithLifecycle()

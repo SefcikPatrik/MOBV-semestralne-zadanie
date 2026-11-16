@@ -8,5 +8,9 @@ class QuizLocalDataSource(private val dao: QuizDao) {
 
     suspend fun saveGame(result: QuizResultEntity, answers: List<AnswerEntity>) = dao.insertGame(result, answers)
 
+    fun results(categoryId: Int?, sort: String) = dao.results(categoryId, sort)
+
     fun resultWithAnswers(id: Long) = dao.resultWithAnswers(id)
+
+    fun playedCategories() = dao.playedCategories()
 }

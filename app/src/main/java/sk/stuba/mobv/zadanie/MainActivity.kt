@@ -5,14 +5,25 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import sk.stuba.mobv.zadanie.ui.GameRoute
 import sk.stuba.mobv.zadanie.ui.GameScreen
+import sk.stuba.mobv.zadanie.ui.HistoryRoute
+import sk.stuba.mobv.zadanie.ui.HistoryScreen
 import sk.stuba.mobv.zadanie.ui.LobbyRoute
 import sk.stuba.mobv.zadanie.ui.LobbyScreen
 import sk.stuba.mobv.zadanie.ui.ResultRoute
@@ -31,11 +42,31 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private val tabs = listOf(
+    Triple(LobbyRoute, "Kvíz", Icons.Default.Home),
+    Triple(HistoryRoute, "História", Icons.Default.DateRange)
+)
+
 @Composable
 private fun QuizApp() {
     val navController = rememberNavController()
+    val destination = navController.currentBackStackEntryAsState().value?.destination
 
-    Scaffold { padding ->
+    Scaffold(
+        bottomBar = {
+            val current = tabs.firstOrNull { destination?.hasRoute(it.first::class) == true }
+            if (current != null) NavigationBar {
+                tabs.forEach { (route, label, icon) ->
+                    NavigationBarItem(
+                        selected = current.first == route,
+                        onClick = { navController.navigate(route) { popUpTo(LobbyRoute); launchSingleTop = true } },
+                        icon = { Icon(icon, null) },
+                        label = { Text(label) }
+                    )
+                }
+            }
+        }
+    ) { padding ->
         NavHost(navController, LobbyRoute, Modifier.padding(padding)) {
             composable<LobbyRoute> {
                 LobbyScreen(onStart = { c ->
@@ -51,6 +82,7 @@ private fun QuizApp() {
                 )
             }
             composable<ResultRoute> { ResultScreen() }
+            composable<HistoryRoute> { HistoryScreen(onOpen = { navController.navigate(ResultRoute(it)) }) }
         }
     }
 }

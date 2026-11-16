@@ -10,6 +10,7 @@ import sk.stuba.mobv.zadanie.data.local.QuizResultEntity
 import sk.stuba.mobv.zadanie.data.remote.TriviaRemoteDataSource
 import sk.stuba.mobv.zadanie.domain.Answer
 import sk.stuba.mobv.zadanie.domain.Category
+import sk.stuba.mobv.zadanie.domain.HistorySort
 import sk.stuba.mobv.zadanie.domain.Question
 import sk.stuba.mobv.zadanie.domain.QuizConfig
 import sk.stuba.mobv.zadanie.domain.QuizResult
@@ -70,9 +71,15 @@ class QuizRepository(
         })
     }
 
+    fun history(categoryId: Int?, sort: HistorySort): Flow<List<QuizResult>> =
+        local.results(categoryId, sort.name).map { list -> list.map { it.toDomain() } }
+
     /** Výsledok spolu s odpoveďami (relácia 1:N). */
     fun detail(id: Long): Flow<Pair<QuizResult, List<AnswerEntity>>?> =
         local.resultWithAnswers(id).map { it?.let { r -> r.result.toDomain() to r.answers.sortedBy { a -> a.position } } }
+
+    val playedCategories: Flow<List<Category>> =
+        local.playedCategories().map { list -> list.map { Category(it.id, it.name) } }
 
     private fun decode(text: String) = HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
 

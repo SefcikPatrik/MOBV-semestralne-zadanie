@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 
 // Typovo bezpečné trasy navigácie
 @Serializable object LobbyRoute
+@Serializable object HistoryRoute
 @Serializable data class GameRoute(val categoryId: Int, val categoryName: String, val difficulty: String, val type: String, val mode: String)
 @Serializable data class ResultRoute(val id: Long)
 
