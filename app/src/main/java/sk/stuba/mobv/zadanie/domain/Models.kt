@@ -60,6 +60,12 @@ enum class HistorySort(val label: String) {
     NEWEST("Najnovšie"), BEST("Najlepšie skóre"), FASTEST("Najrýchlejšie")
 }
 
+data class Profile(
+    val name: String,
+    /** "preset:N" alebo cesta k fotke v internom úložisku */
+    val avatar: String
+)
+
 /** Chyby siete preložené pre používateľa. */
 class DataError(message: String) : Exception(message) {
     companion object {

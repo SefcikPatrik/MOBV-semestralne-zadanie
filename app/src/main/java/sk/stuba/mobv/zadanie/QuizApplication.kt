@@ -11,6 +11,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import sk.stuba.mobv.zadanie.data.ProfileRepository
 import sk.stuba.mobv.zadanie.data.QuizRepository
 import sk.stuba.mobv.zadanie.data.local.QuizDatabase
 import sk.stuba.mobv.zadanie.data.local.QuizLocalDataSource
@@ -19,6 +20,7 @@ import sk.stuba.mobv.zadanie.data.remote.TriviaRemoteDataSource
 import sk.stuba.mobv.zadanie.ui.GameViewModel
 import sk.stuba.mobv.zadanie.ui.HistoryViewModel
 import sk.stuba.mobv.zadanie.ui.LobbyViewModel
+import sk.stuba.mobv.zadanie.ui.ProfileViewModel
 import sk.stuba.mobv.zadanie.ui.ResultViewModel
 import java.util.concurrent.TimeUnit
 
@@ -40,7 +42,9 @@ val appModule = module {
     single { QuizLocalDataSource(get()) }
     single { TriviaRemoteDataSource(get()) }
     single { QuizRepository(get(), get()) }
+    single { ProfileRepository(androidContext()) }
 
+    viewModelOf(::ProfileViewModel)
     viewModelOf(::LobbyViewModel)
     viewModelOf(::GameViewModel)
     viewModelOf(::ResultViewModel)

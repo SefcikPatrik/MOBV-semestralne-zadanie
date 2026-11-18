@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import sk.stuba.mobv.zadanie.data.ProfileRepository
 import sk.stuba.mobv.zadanie.data.QuizRepository
 import sk.stuba.mobv.zadanie.domain.Category
 import sk.stuba.mobv.zadanie.domain.Difficulty
@@ -45,13 +48,15 @@ import sk.stuba.mobv.zadanie.domain.GameMode
 import sk.stuba.mobv.zadanie.domain.QuestionType
 import sk.stuba.mobv.zadanie.domain.QuizConfig
 
-class LobbyViewModel(private val repository: QuizRepository) : ViewModel() {
+class LobbyViewModel(private val repository: QuizRepository, profileRepository: ProfileRepository) : ViewModel() {
 
     val config = MutableStateFlow(QuizConfig())
     val error = MutableStateFlow<String?>(null)
 
     val categories = repository.categories.map { listOf(Category.ANY) + it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), listOf(Category.ANY))
+    val profile = profileRepository.profile
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         refresh()
@@ -72,13 +77,18 @@ fun LobbyScreen(onStart: (QuizConfig) -> Unit, viewModel: LobbyViewModel = koinV
     val config by viewModel.config.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
 
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Nový kvíz", style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            profile?.let { Avatar(it.avatar) }
+            Spacer(Modifier.width(12.dp))
+            Text("Ahoj, ${profile?.name.orEmpty()}!", style = MaterialTheme.typography.headlineSmall)
+        }
 
         Text("Kategória", style = MaterialTheme.typography.titleMedium)
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
