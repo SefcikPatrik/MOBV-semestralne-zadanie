@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -23,19 +25,24 @@ import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import org.koin.androidx.compose.koinViewModel
+import sk.stuba.mobv.zadanie.data.ProfileRepository
 import sk.stuba.mobv.zadanie.data.QuizRepository
 import sk.stuba.mobv.zadanie.data.local.AnswerEntity
 import sk.stuba.mobv.zadanie.domain.formatDuration
+import sk.stuba.mobv.zadanie.domain.shareText
 
-class ResultViewModel(savedStateHandle: SavedStateHandle, repository: QuizRepository) : ViewModel() {
+class ResultViewModel(savedStateHandle: SavedStateHandle, repository: QuizRepository, profileRepository: ProfileRepository) : ViewModel() {
     val route = savedStateHandle.toRoute<ResultRoute>()
     val detail = repository.detail(route.id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val profile = profileRepository.profile.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-/** Vyhodnotenie hry aj detail z histórie – súhrn a rozbor všetkých odpovedí. */
+/** Vyhodnotenie hry aj detail z histórie – súhrn, zdieľanie a rozbor všetkých odpovedí. */
 @Composable
 fun ResultScreen(viewModel: ResultViewModel = koinViewModel()) {
     val detail by viewModel.detail.collectAsStateWithLifecycle()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val (result, answers) = detail ?: return
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -45,6 +52,10 @@ fun ResultScreen(viewModel: ResultViewModel = koinViewModel()) {
                 Text("${result.mode.label} · ${result.categoryName} · ${result.difficulty.label}")
                 Text("Správne: ${result.correct}   Nesprávne: ${result.wrong}   Úspešnosť: ${result.percent} %")
                 Text("Celkový čas: ${formatDuration(result.durationMillis)}")
+                Button(
+                    onClick = { context.share(shareText(result, profile?.name.orEmpty())) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                ) { Text("Zdieľať výsledok") }
             }
         }
         items(answers, key = { it.id }) { AnswerCard(it) }

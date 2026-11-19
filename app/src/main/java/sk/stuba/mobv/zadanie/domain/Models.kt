@@ -77,3 +77,11 @@ class DataError(message: String) : Exception(message) {
 }
 
 fun formatDuration(millis: Long): String = "%d:%02d".format(millis / 60_000, millis / 1000 % 60)
+
+fun shareText(result: QuizResult, playerName: String): String = buildString {
+    appendLine("🧠 $playerName – Trivia Quiz (${result.mode.label})")
+    appendLine("Skóre: ${result.correct}/${result.total} (${result.percent} %)")
+    appendLine("Kategória: ${result.categoryName}")
+    appendLine("Čas: ${formatDuration(result.durationMillis)}")
+    append("#TriviaQuiz")
+}

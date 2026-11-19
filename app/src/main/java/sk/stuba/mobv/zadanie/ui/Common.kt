@@ -1,5 +1,7 @@
 package sk.stuba.mobv.zadanie.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -42,4 +44,9 @@ fun Avatar(avatar: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
     } else {
         AsyncImage(model = File(avatar), contentDescription = null, contentScale = ContentScale.Crop, modifier = shape)
     }
+}
+
+fun Context.share(text: String) {
+    val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(intent, "Zdieľať výsledok"))
 }
