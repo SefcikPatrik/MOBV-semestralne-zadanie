@@ -14,7 +14,11 @@ import sk.stuba.mobv.zadanie.domain.HistorySort
 import sk.stuba.mobv.zadanie.domain.Question
 import sk.stuba.mobv.zadanie.domain.QuizConfig
 import sk.stuba.mobv.zadanie.domain.QuizResult
+import sk.stuba.mobv.zadanie.domain.Streak
+import sk.stuba.mobv.zadanie.domain.calculateStreak
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** Jediný zdroj pravdy pre kvízové dáta – UI číta z Room, sieť databázu len dopĺňa. */
 class QuizRepository(
@@ -80,6 +84,14 @@ class QuizRepository(
 
     val playedCategories: Flow<List<Category>> =
         local.playedCategories().map { list -> list.map { Category(it.id, it.name) } }
+
+    val streak: Flow<Streak> = local.qualifiedGameTimes().map { times ->
+        calculateStreak(times.map { it.atZone(ZoneId.systemDefault()).toLocalDate() }.toSet(), LocalDate.now())
+    }
+
+    val marathonBest: Flow<Int> = local.marathonBestFlow().map { it ?: 0 }
+
+    suspend fun marathonBestExcept(resultId: Long): Int = local.marathonBest(resultId) ?: 0
 
     private fun decode(text: String) = HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
 

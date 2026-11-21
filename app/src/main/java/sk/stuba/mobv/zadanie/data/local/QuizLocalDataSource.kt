@@ -13,4 +13,10 @@ class QuizLocalDataSource(private val dao: QuizDao) {
     fun resultWithAnswers(id: Long) = dao.resultWithAnswers(id)
 
     fun playedCategories() = dao.playedCategories()
+
+    fun qualifiedGameTimes() = dao.qualifiedGameTimes()
+
+    suspend fun marathonBest(excludeId: Long) = dao.marathonBest(excludeId)
+
+    fun marathonBestFlow() = dao.marathonBestFlow()
 }

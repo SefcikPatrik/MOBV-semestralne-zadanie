@@ -17,6 +17,7 @@ import sk.stuba.mobv.zadanie.data.local.QuizDatabase
 import sk.stuba.mobv.zadanie.data.local.QuizLocalDataSource
 import sk.stuba.mobv.zadanie.data.remote.TriviaApi
 import sk.stuba.mobv.zadanie.data.remote.TriviaRemoteDataSource
+import sk.stuba.mobv.zadanie.ui.ChallengesViewModel
 import sk.stuba.mobv.zadanie.ui.GameViewModel
 import sk.stuba.mobv.zadanie.ui.HistoryViewModel
 import sk.stuba.mobv.zadanie.ui.LobbyViewModel
@@ -49,6 +50,7 @@ val appModule = module {
     viewModelOf(::GameViewModel)
     viewModelOf(::ResultViewModel)
     viewModelOf(::HistoryViewModel)
+    viewModelOf(::ChallengesViewModel)
 }
 
 class QuizApplication : Application() {

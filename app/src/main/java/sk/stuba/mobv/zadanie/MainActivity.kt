@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -29,6 +30,8 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.first
 import org.koin.android.ext.android.inject
 import sk.stuba.mobv.zadanie.data.ProfileRepository
+import sk.stuba.mobv.zadanie.ui.ChallengesRoute
+import sk.stuba.mobv.zadanie.ui.ChallengesScreen
 import sk.stuba.mobv.zadanie.ui.GameRoute
 import sk.stuba.mobv.zadanie.ui.GameScreen
 import sk.stuba.mobv.zadanie.ui.HistoryRoute
@@ -65,6 +68,7 @@ class MainActivity : ComponentActivity() {
 private val tabs = listOf(
     Triple(LobbyRoute, "Kvíz", Icons.Default.Home),
     Triple(HistoryRoute, "História", Icons.Default.DateRange),
+    Triple(ChallengesRoute, "Výzvy", Icons.Default.Star),
     Triple(ProfileRoute, "Profil", Icons.Default.Person)
 )
 
@@ -101,14 +105,15 @@ private fun QuizApp(startDestination: Any) {
             }
             composable<GameRoute> {
                 GameScreen(
-                    onFinished = { id ->
-                        navController.navigate(ResultRoute(id)) { popUpTo<GameRoute> { inclusive = true } }
+                    onFinished = { id, record ->
+                        navController.navigate(ResultRoute(id, record)) { popUpTo<GameRoute> { inclusive = true } }
                     },
                     onBack = navController::popBackStack
                 )
             }
             composable<ResultRoute> { ResultScreen() }
             composable<HistoryRoute> { HistoryScreen(onOpen = { navController.navigate(ResultRoute(it)) }) }
+            composable<ChallengesRoute> { ChallengesScreen() }
             composable<ProfileRoute> { ProfileScreen("Profil", "Uložiť", onSaved = {}) }
         }
     }

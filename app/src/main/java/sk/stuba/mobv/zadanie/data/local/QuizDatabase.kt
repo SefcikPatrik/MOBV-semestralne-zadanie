@@ -127,6 +127,16 @@ abstract class QuizDao {
 
     @Query("SELECT DISTINCT category_id AS id, category_name AS name FROM quiz_results ORDER BY name")
     abstract fun playedCategories(): Flow<List<CategoryEntity>>
+
+    /** Časy hier s úspešnosťou aspoň 80 % (pre 7-dňovú výzvu). */
+    @Query("SELECT played_at FROM quiz_results WHERE total > 0 AND correct * 100 >= 80 * total")
+    abstract fun qualifiedGameTimes(): Flow<List<Instant>>
+
+    @Query("SELECT MAX(correct) FROM quiz_results WHERE mode = 'MARATHON' AND id != :excludeId")
+    abstract suspend fun marathonBest(excludeId: Long = 0): Int?
+
+    @Query("SELECT MAX(correct) FROM quiz_results WHERE mode = 'MARATHON'")
+    abstract fun marathonBestFlow(): Flow<Int?>
 }
 
 @Database(entities = [CategoryEntity::class, QuizResultEntity::class, AnswerEntity::class], version = 1)

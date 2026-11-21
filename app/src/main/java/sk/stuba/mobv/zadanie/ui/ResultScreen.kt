@@ -49,6 +49,7 @@ fun ResultScreen(viewModel: ResultViewModel = koinViewModel()) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("${result.correct} / ${result.total}", style = MaterialTheme.typography.displayMedium)
+                if (viewModel.route.newRecord) Text("🏆 Nový osobný rekord v maratóne!", color = CorrectColor)
                 Text("${result.mode.label} · ${result.categoryName} · ${result.difficulty.label}")
                 Text("Správne: ${result.correct}   Nesprávne: ${result.wrong}   Úspešnosť: ${result.percent} %")
                 Text("Celkový čas: ${formatDuration(result.durationMillis)}")

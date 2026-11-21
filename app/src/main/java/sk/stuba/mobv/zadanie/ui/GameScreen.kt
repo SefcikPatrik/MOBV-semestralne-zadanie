@@ -57,10 +57,14 @@ data class GameState(
     val answered: Boolean = false,
     val selected: String? = null,
     /** Po uložení hry – obrazovka naviguje na výsledok. */
-    val resultId: Long? = null
+    val resultId: Long? = null,
+    val newRecord: Boolean = false
 )
 
-class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: QuizRepository) : ViewModel() {
+class GameViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val repository: QuizRepository
+) : ViewModel() {
 
     val config = savedStateHandle.toRoute<GameRoute>().let {
         QuizConfig(
@@ -153,17 +157,19 @@ class GameViewModel(savedStateHandle: SavedStateHandle, private val repository: 
 
     private suspend fun finish() {
         session.finish()
+        val correct = session.correctCount
         val id = repository.saveGame(config, session.answers, System.currentTimeMillis() - startedAt)
-        _state.update { it.copy(resultId = id) }
+        val newRecord = marathon && correct > 0 && correct > repository.marathonBestExcept(id)
+        _state.update { it.copy(resultId = id, newRecord = newRecord) }
     }
 }
 
 @Composable
-fun GameScreen(onFinished: (Long) -> Unit, onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
+fun GameScreen(onFinished: (Long, Boolean) -> Unit, onBack: () -> Unit, viewModel: GameViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.resultId) {
-        state.resultId?.let(onFinished)
+        state.resultId?.let { onFinished(it, state.newRecord) }
     }
 
     when {

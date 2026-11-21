@@ -24,9 +24,10 @@ import java.io.File
 @Serializable object OnboardingRoute
 @Serializable object LobbyRoute
 @Serializable object HistoryRoute
+@Serializable object ChallengesRoute
 @Serializable object ProfileRoute
 @Serializable data class GameRoute(val categoryId: Int, val categoryName: String, val difficulty: String, val type: String, val mode: String)
-@Serializable data class ResultRoute(val id: Long)
+@Serializable data class ResultRoute(val id: Long, val newRecord: Boolean = false)
 
 val CorrectColor = Color(0xFF2E7D32)
 val WrongColor = Color(0xFFC62828)
