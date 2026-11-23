@@ -1,5 +1,6 @@
 package sk.stuba.mobv.zadanie.ui
 
+import android.app.Application
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import sk.stuba.mobv.zadanie.domain.QuestionType
 import sk.stuba.mobv.zadanie.domain.QuizConfig
 import sk.stuba.mobv.zadanie.domain.QuizSession
 import sk.stuba.mobv.zadanie.domain.formatDuration
+import sk.stuba.mobv.zadanie.notify
 
 data class GameState(
     val loading: Boolean = true,
@@ -63,7 +65,8 @@ data class GameState(
 
 class GameViewModel(
     savedStateHandle: SavedStateHandle,
-    private val repository: QuizRepository
+    private val repository: QuizRepository,
+    private val app: Application
 ) : ViewModel() {
 
     val config = savedStateHandle.toRoute<GameRoute>().let {
@@ -160,6 +163,7 @@ class GameViewModel(
         val correct = session.correctCount
         val id = repository.saveGame(config, session.answers, System.currentTimeMillis() - startedAt)
         val newRecord = marathon && correct > 0 && correct > repository.marathonBestExcept(id)
+        if (newRecord) notify(app, "🏆 Nový osobný rekord", "Správne odpovede v rade: $correct")
         _state.update { it.copy(resultId = id, newRecord = newRecord) }
     }
 }

@@ -2,6 +2,7 @@ package sk.stuba.mobv.zadanie.data
 
 import androidx.core.text.HtmlCompat
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import sk.stuba.mobv.zadanie.data.local.AnswerEntity
 import sk.stuba.mobv.zadanie.data.local.CategoryEntity
@@ -89,9 +90,13 @@ class QuizRepository(
         calculateStreak(times.map { it.atZone(ZoneId.systemDefault()).toLocalDate() }.toSet(), LocalDate.now())
     }
 
+    suspend fun currentStreak(): Streak = streak.first()
+
     val marathonBest: Flow<Int> = local.marathonBestFlow().map { it ?: 0 }
 
     suspend fun marathonBestExcept(resultId: Long): Int = local.marathonBest(resultId) ?: 0
+
+    suspend fun lastPlayedAt(): Instant? = local.lastPlayedAt()
 
     private fun decode(text: String) = HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
 

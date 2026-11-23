@@ -1,10 +1,16 @@
 package sk.stuba.mobv.zadanie
 
 import android.app.Application
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.room.Room
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModelOf
@@ -60,5 +66,15 @@ class QuizApplication : Application() {
             androidContext(this@QuizApplication)
             modules(appModule)
         }
+        createNotificationChannel(this)
+        ReminderWorker.schedule(this)
+
+        // Zaznamenanie otvorenia aplikácie (pre pripomienku po dlhšej nečinnosti)
+        val profileRepository: ProfileRepository = get()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                owner.lifecycleScope.launch { profileRepository.recordAppOpen() }
+            }
+        })
     }
 }

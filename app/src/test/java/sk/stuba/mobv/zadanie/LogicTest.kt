@@ -2,13 +2,16 @@ package sk.stuba.mobv.zadanie
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import sk.stuba.mobv.zadanie.domain.GameMode
 import sk.stuba.mobv.zadanie.domain.Question
 import sk.stuba.mobv.zadanie.domain.QuizSession
+import sk.stuba.mobv.zadanie.domain.Reminder
 import sk.stuba.mobv.zadanie.domain.Streak
 import sk.stuba.mobv.zadanie.domain.calculateStreak
+import sk.stuba.mobv.zadanie.domain.decideReminder
 import java.time.LocalDate
 
 class LogicTest {
@@ -52,5 +55,15 @@ class LogicTest {
         assertEquals(0, calculateStreak(days(2, 3, 4), today).days)        // včera vynechal
         assertEquals(7, calculateStreak(days(0, 1, 2, 3, 4, 5, 6), today).progress)
         assertEquals(1, calculateStreak(days(0, 1, 2, 3, 4, 5, 6, 7), today).progress)
+    }
+
+    @Test
+    fun reminderRules() {
+        val evening = today.atTime(18, 0)
+        assertEquals(Reminder.DAILY_CHALLENGE, decideReminder(evening, today, Streak(0, false), null))
+        assertNull(decideReminder(evening, today, Streak(1, true), null))
+        assertNull(decideReminder(today.atTime(10, 0), today, Streak(0, false), null))
+        assertEquals(Reminder.INACTIVITY, decideReminder(today.atTime(10, 0), today.minusDays(4), Streak(0, false), null))
+        assertNull(decideReminder(evening, today, Streak(0, false), today)) // raz denne
     }
 }

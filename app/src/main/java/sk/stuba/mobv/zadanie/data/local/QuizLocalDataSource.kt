@@ -19,4 +19,6 @@ class QuizLocalDataSource(private val dao: QuizDao) {
     suspend fun marathonBest(excludeId: Long) = dao.marathonBest(excludeId)
 
     fun marathonBestFlow() = dao.marathonBestFlow()
+
+    suspend fun lastPlayedAt() = dao.lastPlayedAt()
 }

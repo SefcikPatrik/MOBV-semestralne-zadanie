@@ -137,6 +137,9 @@ abstract class QuizDao {
 
     @Query("SELECT MAX(correct) FROM quiz_results WHERE mode = 'MARATHON'")
     abstract fun marathonBestFlow(): Flow<Int?>
+
+    @Query("SELECT MAX(played_at) FROM quiz_results")
+    abstract suspend fun lastPlayedAt(): Instant?
 }
 
 @Database(entities = [CategoryEntity::class, QuizResultEntity::class, AnswerEntity::class], version = 1)
