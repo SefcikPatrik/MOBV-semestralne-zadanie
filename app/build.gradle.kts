@@ -29,11 +29,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Pre jednoduchú inštaláciu odovzdávaného APK je release podpísaný debug kľúčom
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
