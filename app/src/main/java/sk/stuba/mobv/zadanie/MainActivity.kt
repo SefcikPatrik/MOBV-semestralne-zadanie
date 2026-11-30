@@ -113,7 +113,7 @@ private fun QuizApp(startDestination: Any) {
                     onBack = navController::popBackStack
                 )
             }
-            composable<ResultRoute> { ResultScreen() }
+            composable<ResultRoute> { ResultScreen(onBack = navController::popBackStack) }
             composable<HistoryRoute> { HistoryScreen(onOpen = { navController.navigate(ResultRoute(it)) }) }
             composable<ChallengesRoute> { ChallengesScreen() }
             composable<ProfileRoute> { ProfileScreen("Profil", "Uložiť", onSaved = {}) }

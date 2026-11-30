@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -39,7 +40,7 @@ class ResultViewModel(savedStateHandle: SavedStateHandle, repository: QuizReposi
 
 /** Vyhodnotenie hry aj detail z histórie – súhrn, zdieľanie a rozbor všetkých odpovedí. */
 @Composable
-fun ResultScreen(viewModel: ResultViewModel = koinViewModel()) {
+fun ResultScreen(onBack: () -> Unit, viewModel: ResultViewModel = koinViewModel()) {
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -48,6 +49,7 @@ fun ResultScreen(viewModel: ResultViewModel = koinViewModel()) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onBack) { Text("← Späť", style = MaterialTheme.typography.titleLarge) }
                 Text("${result.correct} / ${result.total}", style = MaterialTheme.typography.displayMedium)
                 if (viewModel.route.newRecord) Text("🏆 Nový osobný rekord v maratóne!", color = CorrectColor)
                 Text("${result.mode.label} · ${result.categoryName} · ${result.difficulty.label}")
