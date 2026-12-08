@@ -52,7 +52,7 @@ interface TriviaApi {
 
 /**
  * Sieťový zdroj dát – preklad výnimiek na [DataError] a obsluha návratových kódov API:
- * 1 = málo otázok, 3/4 = neplatný/vyčerpaný token, 5 = limit 1 požiadavka za 5 s.
+ * 1 = málo otázok, 3/4 = neplatný/vyčerpaný token, 5 (alebo HTTP 429) = limit 1 požiadavka za 5 s.
  */
 class TriviaRemoteDataSource(private val api: TriviaApi) {
 
@@ -64,7 +64,14 @@ class TriviaRemoteDataSource(private val api: TriviaApi) {
     suspend fun questions(amount: Int, category: Int?, difficulty: String?, type: String, useToken: Boolean): List<QuestionDto> {
         repeat(MAX_ATTEMPTS) {
             val currentToken = if (useToken) token ?: safeCall { api.newToken().token }.also { token = it } else null
-            val response = safeCall { api.questions(amount, category, difficulty, type, currentToken) }
+            val response = safeCall {
+                try {
+                    api.questions(amount, category, difficulty, type, currentToken)
+                } catch (e: HttpException) {
+                    // OpenTDB pri prekročení limitu vracia HTTP 429 – spracujeme ho ako kód 5 (počkať a skúsiť znova)
+                    if (e.code() == 429) QuestionsDto(code = 5) else throw e
+                }
+            }
             when (response.code) {
                 0 -> return response.results
                 1 -> throw DataError.NOT_ENOUGH
