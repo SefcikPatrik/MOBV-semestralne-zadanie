@@ -128,8 +128,8 @@ abstract class QuizDao {
     @Query("SELECT DISTINCT category_id AS id, category_name AS name FROM quiz_results ORDER BY name")
     abstract fun playedCategories(): Flow<List<CategoryEntity>>
 
-    /** Časy hier s úspešnosťou aspoň 80 % (pre 7-dňovú výzvu). */
-    @Query("SELECT played_at FROM quiz_results WHERE total > 0 AND correct * 100 >= 80 * total")
+    /** Časy hier s úspešnosťou aspoň 80 % (pre 7-dňovú výzvu); maratón sa ráta až od 9 správnych odpovedí. */
+    @Query("SELECT played_at FROM quiz_results WHERE total > 0 AND correct * 100 >= 80 * total AND (mode = 'CLASSIC' OR correct > 8)")
     abstract fun qualifiedGameTimes(): Flow<List<Instant>>
 
     @Query("SELECT MAX(correct) FROM quiz_results WHERE mode = 'MARATHON' AND id != :excludeId")
