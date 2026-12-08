@@ -63,6 +63,8 @@ class TriviaRemoteDataSource(private val api: TriviaApi) {
 
     suspend fun questions(amount: Int, category: Int?, difficulty: String?, type: String, useToken: Boolean): List<QuestionDto> {
         repeat(MAX_ATTEMPTS) {
+            // Nový token ešte nevydal žiadne otázky – kód 4 na ňom znamená, že kategória ich má menej, než pýtame
+            val freshToken = useToken && token == null
             val currentToken = if (useToken) token ?: safeCall { api.newToken().token }.also { token = it } else null
             val response = safeCall {
                 try {
@@ -75,8 +77,12 @@ class TriviaRemoteDataSource(private val api: TriviaApi) {
             when (response.code) {
                 0 -> return response.results
                 1 -> throw DataError.NOT_ENOUGH
-                3, 4 -> token = null
-                5 -> delay(5_000)
+                3, 4 -> {
+                    if (response.code == 4 && freshToken) throw DataError.NOT_ENOUGH
+                    token = null
+                    delay(RATE_LIMIT_MILLIS) // ďalšia požiadavka skôr ako o 5 s by skončila HTTP 429
+                }
+                5 -> delay(RATE_LIMIT_MILLIS)
                 else -> throw DataError.server(response.code)
             }
         }
@@ -95,5 +101,6 @@ class TriviaRemoteDataSource(private val api: TriviaApi) {
 
     private companion object {
         const val MAX_ATTEMPTS = 4
+        const val RATE_LIMIT_MILLIS = 5_000L
     }
 }
